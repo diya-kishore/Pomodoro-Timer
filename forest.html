@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Your Forest 🌳</title>
+<style>
+  body {
+    background: #e3f2e1;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    padding: 40px 20px;
+    min-height: 100vh;
+    color: #2a5a31;
+  }
+  h1 {
+    margin-bottom: 30px;
+  }
+  .forest {
+    display: flex;
+    flex-wrap: wrap;
+    max-width: 600px;
+    gap: 15px;
+    font-size: 48px;
+    justify-content: center;
+  }
+  button {
+    margin-top: 40px;
+    background: #7bc67e;
+    border: none;
+    padding: 12px 30px;
+    border-radius: 30px;
+    color: white;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  button:hover {
+    background: #5c8c57;
+  }
+</style>
+</head>
+<body>
+<h1>Your Forest 🌳</h1>
+<div class="forest" id="forestContainer"></div>
+<button id="backBtn">Back to Timer</button>
+
+<script>
+  const forestContainer = document.getElementById('forestContainer');
+  // Get planted trees count from localStorage
+  const plantedTrees = parseInt(localStorage.getItem("plantedTrees")) || 0;
+
+  // Render tree emojis based on count
+  for (let i = 0; i < plantedTrees; i++) {
+    const tree = document.createElement('div');
+    tree.textContent = '🌳';
+    forestContainer.appendChild(tree);
+  }
+
+  // Back button redirects to main timer page
+  document.getElementById('backBtn').addEventListener('click', () => {
+    window.location.href = 'index.html';
+  });
+</script>
+</body>
+</html>

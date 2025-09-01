@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Plant Pomodoro Timer with Background</title>
+<style>
+  html, body {
+    height: 100%;
+    margin: 0;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  }
+
+  body {
+    /* Background image, covering full viewport */
+    background: url('bg.jpg') no-repeat center center fixed;
+    background-size: cover;
+    color: #2d5c37;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+
+  body.dark-theme {
+    background: #1e2a1f;
+    color: #bbe1a0;
+  }
+
+  /* Frosted glass container */
+  .frosted-glass {
+    max-width: 400px;
+    width: 90%;
+    background: rgba(255, 255, 255, 0.15);
+    border-radius: 20px;
+    padding: 30px 40px;
+    box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgba(255,255,255,0.18);
+    text-align: center;
+    user-select: none;
+  }
+
+  body.dark-theme .frosted-glass {
+    background: rgba(27,38,26, 0.5);
+    border: 1px solid rgba(109,145,90,0.5);
+    box-shadow: 0 8px 32px 0 rgba(46, 70, 46, 0.72);
+  }
+
+  #plant {
+    font-size: 60px;
+    margin-bottom: 15px;
+  }
+
+  #timer {
+    font-size: 48px;
+    margin: 20px 0;
+    padding: 20px 40px;
+    background: rgba(255,255,255,0.3);
+    border-radius: 50px;
+    border: 3px solid #7bc67e;
+    color: #1b3b1b;
+    letter-spacing: 1.5px;
+    user-select: none;
+    transition: background-color 0.3s, color 0.3s, border-color 0.3s;
+  }
+
+  body.dark-theme #timer {
+    background: rgba(92,140,87,0.5);
+    border-color: #5c8c57;
+    color: #bbe1a0;
+  }
+
+  #status {
+    font-weight: 700;
+    font-size: 20px;
+    margin-bottom: 30px;
+  }
+
+  .controls {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  button {
+    padding: 12px 18px;
+    border-radius: 30px;
+    border: none;
+    background: #7bc67e;
+    color: white;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 5px 6px rgba(0,0,0,0.1);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 16px;
+    user-select: none;
+    transition: background-color 0.3s ease;
+  }
+
+  button:hover {
+    background: #5c8c57;
+  }
+
+  body.dark-theme button {
+    background: #5c8c57;
+  }
+
+  body.dark-theme button:hover {
+    background: #7bc67e;
+  }
+
+  #themeToggleBtn {
+    margin-bottom: 15px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 18px;
+    background: transparent;
+    border: 2px solid currentColor;
+    padding: 8px 16px;
+    border-radius: 30px;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  #themeToggleBtn:hover {
+    background-color: rgba(0,0,0,0.1);
+  }
+
+  .icon {
+    font-size: 22px;
+  }
+</style>
+</head>
+<body>
+  <main class="frosted-glass" role="main" aria-label="Plant Pomodoro Timer">
+    <button id="themeToggleBtn" aria-label="Toggle theme">
+      <span class="icon" id="themeIcon">🌞</span> Dark Mode
+    </button>
+
+    <h1>🌿 Pomodoro Timer</h1>
+    <div id="plant" aria-live="polite">🌱</div>
+    <div id="timer" aria-live="polite">25:00</div>
+    <div id="status" aria-live="polite">Focus Time - Grow your plant!</div>
+    <div class="controls">
+      <button id="startBtn">▶️ Start</button>
+      <button id="pauseBtn" disabled>⏸ Pause</button>
+      <button id="resetBtn" disabled>🔄 Reset</button>
+      <button id="forestBtn">🌳 Go to Forest</button>
+    </div>
+  </main>
+
+  <script>
+    const plantStages = ['🌱', '🌿', '🌳', '🌲', '🌴'];
+    const workDuration = 25 * 60;
+    const shortBreakDuration = 5 * 60;
+    const longBreakDuration = 15 * 60;
+    const cyclesBeforeLongBreak = 4;
+
+    let timerId = null;
+    let timeLeft = workDuration;
+    let isRunning = false;
+    let isWorkSession = true;
+    let cyclesCompleted = 0;
+
+    const plantEl = document.getElementById('plant');
+    const timerEl = document.getElementById('timer');
+    const statusEl = document.getElementById('status');
+    const startBtn = document.getElementById('startBtn');
+    const pauseBtn = document.getElementById('pauseBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const forestBtn = document.getElementById('forestBtn');
+    const themeToggleBtn = document.getElementById('themeToggleBtn');
+    const themeIcon = document.getElementById('themeIcon');
+
+    // Theme toggle
+    function applyTheme(isDark) {
+      if (isDark) {
+        document.body.classList.add('dark-theme');
+        themeIcon.textContent = '🌜';
+        themeToggleBtn.textContent = '';
+        themeToggleBtn.appendChild(themeIcon);
+        themeToggleBtn.appendChild(document.createTextNode(' Light Mode'));
+        localStorage.setItem('theme', 'dark');
+      } else {
+        document.body.classList.remove('dark-theme');
+        themeIcon.textContent = '🌞';
+        themeToggleBtn.textContent = '';
+        themeToggleBtn.appendChild(themeIcon);
+        themeToggleBtn.appendChild(document.createTextNode(' Dark Mode'));
+        localStorage.setItem('theme', 'light');
+      }
+    }
+    themeToggleBtn.addEventListener('click', () => {
+      const isDark = document.body.classList.contains('dark-theme');
+      applyTheme(!isDark);
+    });
+    const savedTheme = localStorage.getItem('theme');
+    applyTheme(savedTheme === 'dark');
+
+    function formatTime(seconds) {
+      const mins = Math.floor(seconds / 60);
+      const secs = seconds % 60;
+      return `${String(mins).padStart(2,'0')}:${String(secs).padStart(2,'0')}`;
+    }
+
+    function updateDisplay() {
+      timerEl.textContent = formatTime(timeLeft);
+      if (isWorkSession) {
+        statusEl.textContent = `Focus Time - Grow your plant!`;
+        const stageIndex = Math.min(cyclesCompleted, plantStages.length - 1);
+        plantEl.textContent = plantStages[stageIndex];
+      } else {
+        statusEl.textContent = `Break Time - Your plant is resting 🌙`;
+        plantEl.textContent = '💤';
+      }
+    }
+
+    function switchSession() {
+      if (isWorkSession) {
+        cyclesCompleted++;
+        const plantedTrees = parseInt(localStorage.getItem("plantedTrees")) || 0;
+        localStorage.setItem("plantedTrees", plantedTrees + 1);
+
+        if (cyclesCompleted % cyclesBeforeLongBreak === 0) {
+          timeLeft = longBreakDuration;
+        } else {
+          timeLeft = shortBreakDuration;
+        }
+        isWorkSession = false;
+      } else {
+        timeLeft = workDuration;
+        isWorkSession = true;
+      }
+      updateDisplay();
+    }
+
+    function timerTick() {
+      if (timeLeft > 0) {
+        timeLeft--;
+        updateDisplay();
+      } else {
+        clearInterval(timerId);
+        isRunning = false;
+        alert(isWorkSession ? 'Focus session complete! Time for a break!' : 'Break is over! Time to focus!');
+        switchSession();
+        startBtn.disabled = false;
+        pauseBtn.disabled = true;
+      }
+    }
+
+    function startTimer() {
+      if (!isRunning) {
+        timerId = setInterval(timerTick, 1000);
+        isRunning = true;
+        startBtn.disabled = true;
+        pauseBtn.disabled = false;
+        resetBtn.disabled = false;
+      }
+    }
+
+    function pauseTimer() {
+      if (isRunning) {
+        clearInterval(timerId);
+        isRunning = false;
+        startBtn.disabled = false;
+        pauseBtn.disabled = true;
+      }
+    }
+
+    function resetTimer() {
+      clearInterval(timerId);
+      isRunning = false;
+      timeLeft = isWorkSession ? workDuration : (cyclesCompleted % cyclesBeforeLongBreak === 0 ? longBreakDuration : shortBreakDuration);
+      updateDisplay();
+      startBtn.disabled = false;
+      pauseBtn.disabled = true;
+      resetBtn.disabled = true;
+    }
+
+    forestBtn.addEventListener('click', () => {
+      window.location.href = 'forest.html';
+    });
+
+    startBtn.addEventListener('click', startTimer);
+    pauseBtn.addEventListener('click', pauseTimer);
+    resetBtn.addEventListener('click', resetTimer);
+
+    updateDisplay();
+  </script>
+</body>
+</html>
